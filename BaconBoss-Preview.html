@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080b13">
+  <title>BaconBoss Deobfuscator</title>
+  <style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap');
+:root{color-scheme:dark;--bg:#070910;--text:#f4f7ff;--muted:#8b96ad;--lime:#c8ff55;--cyan:#5deaff;--pink:#ff4fd8}
+*{box-sizing:border-box}html{min-height:100%;background:var(--bg)}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#18264a 0%,transparent 55%),#070910;color:var(--text);font-family:Manrope,Arial,sans-serif;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.14;background-image:linear-gradient(#53627d22 1px,transparent 1px),linear-gradient(90deg,#53627d22 1px,transparent 1px);background-size:42px 42px}
+.ambient{position:fixed;width:360px;height:360px;border-radius:50%;filter:blur(110px);opacity:.18;pointer-events:none;animation:float 9s ease-in-out infinite alternate}.ambient-a{background:#9bff36;top:5%;left:-210px}.ambient-b{background:#247cff;right:-210px;bottom:5%;animation-delay:-4s}
+@keyframes float{to{transform:translate(55px,45px) scale(1.18)}}.shell{position:relative;width:min(920px,100%);margin:auto;padding:28px 26px 30px}
+.nav{height:54px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff14;padding-bottom:18px}.brand{display:flex;align-items:center;gap:11px;font-weight:800;letter-spacing:2px;font-size:13px}.brand-mark{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;color:#07100b;font-weight:900;font-size:18px;background:linear-gradient(135deg,var(--lime),var(--cyan));box-shadow:0 0 25px #c8ff5555}.muted{color:#8d9ab2}.version,.eyebrow,label{font-family:"DM Mono",monospace;letter-spacing:1.4px;font-size:10px;color:#a8b5ca}.version{border:1px solid #ffffff1c;padding:8px 11px;border-radius:99px;background:#ffffff06}
+.hero{padding:70px 0 34px;animation:rise .8s cubic-bezier(.2,.8,.2,1) both}@keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}.eyebrow{display:flex;align-items:center;gap:10px;color:var(--lime)}.eyebrow i{width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 14px var(--lime);animation:pulse 1.5s infinite}@keyframes pulse{50%{opacity:.35;transform:scale(.7)}}
+h1{font-size:clamp(44px,8vw,78px);line-height:1.01;letter-spacing:-4px;margin:20px 0 17px;font-weight:800}h1 span{background:linear-gradient(90deg,var(--lime),var(--cyan),var(--pink),var(--lime));background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rgbtext 7s linear infinite}@keyframes rgbtext{to{background-position:300% 0}}.intro{max-width:510px;color:var(--muted);line-height:1.85;font-size:14px}
+.panel-wrap{position:relative;padding:1px;border-radius:20px;overflow:hidden;isolation:isolate;box-shadow:0 24px 90px #0009;animation:rise .9s .1s both}.panel-wrap:before{content:"";position:absolute;inset:-150%;z-index:-1;background:conic-gradient(from 0deg,transparent 0 22%,var(--lime) 27%,var(--cyan) 33%,var(--pink) 39%,transparent 45% 70%,var(--cyan) 78%,transparent 84%);animation:spin 8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.panel{background:linear-gradient(145deg,#111a2b,#0a0f1b 70%);border-radius:19px;padding:28px}.panel label{display:block;margin-bottom:13px;color:#c3cee0}
+.input-wrap{height:60px;display:flex;align-items:center;gap:13px;background:#070c16;border:1px solid #29364d;border-radius:11px;padding:0 17px;transition:border-color .25s,box-shadow .25s,transform .25s}.input-wrap:focus-within{border-color:var(--cyan);box-shadow:0 0 0 3px #5deaff14,0 0 24px #5deaff19;transform:translateY(-1px)}.link-icon{color:var(--lime);font-size:20px}input{width:100%;min-width:0;background:none;border:0;outline:0;color:white;font:13px "DM Mono",monospace}input::placeholder{color:#65718a}
+button{width:100%;height:57px;margin-top:15px;border:0;border-radius:11px;background:linear-gradient(100deg,var(--lime),#a8f7a0 48%,var(--cyan));background-size:180% 100%;color:#08100d;font-weight:900;letter-spacing:1.8px;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;position:relative;transition:transform .25s,filter .25s,box-shadow .25s;box-shadow:0 8px 28px #9dff3b25}button:hover{filter:brightness(1.08);transform:translateY(-3px);box-shadow:0 12px 35px #5deaff35}button:active{transform:translateY(0) scale(.99)}button:disabled{opacity:.62;cursor:wait;transform:none}.arrow{position:absolute;right:20px;font-size:20px}
+.progress-area{margin-top:24px}.progress-head{display:flex;justify-content:space-between;align-items:center;font:11px "DM Mono",monospace;color:#d9e4f5}.spinner{width:16px;height:16px;border:2px solid #35445d;border-top-color:var(--lime);border-right-color:var(--cyan);border-radius:50%;animation:spin .8s linear infinite}.track{height:5px;border-radius:9px;background:#263047;margin-top:13px;overflow:hidden}.bar{height:100%;width:35%;background:linear-gradient(90deg,var(--lime),var(--cyan),var(--pink));border-radius:9px;box-shadow:0 0 14px #5deaff88;animation:loading 1.7s ease-in-out infinite alternate}@keyframes loading{from{transform:translateX(-30%)}to{transform:translateX(205%)}}.substatus{font-size:11px;color:#78869f;margin:11px 0 0}.message{font-size:12px;line-height:1.6;margin-top:14px;color:#ffb5aa}.message.success{color:var(--lime)}
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin:19px 0 58px;animation:rise 1s .2s both}.features>div{position:relative;overflow:hidden;border:1px solid #263149;background:linear-gradient(145deg,#101827,#0a0f19);border-radius:13px;padding:18px;display:grid;gap:7px;transition:transform .25s,border-color .25s,box-shadow .25s}.features>div:after{content:"";position:absolute;width:80px;height:80px;right:-45px;top:-45px;background:var(--cyan);filter:blur(45px);opacity:.13}.features>div:hover{transform:translateY(-5px);border-color:#5deaff77;box-shadow:0 12px 35px #0006}.feature-icon{color:var(--lime);font-size:20px}.features strong{font-size:12px}.features small{color:#8290a8;font-size:10px}
+footer{text-align:center;color:#68758d;font:10px "DM Mono",monospace;letter-spacing:.3px}footer a{color:#a9bad4;text-decoration:none}footer a:hover{color:var(--lime)}
+@media(max-width:600px){.shell{padding:22px 16px}.hero{padding:58px 0 30px}h1{letter-spacing:-2.6px}.panel{padding:19px}.features{gap:8px;margin-bottom:42px}.features>div{padding:13px 10px}.features small{font-size:9px}.version{font-size:8px;letter-spacing:.7px}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}}
+
+</style>
+</head>
+<body>
+  <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
+  <main class="shell">
+    <nav class="nav">
+      <div class="brand"><span class="brand-mark">B</span><span>BACON<span class="muted">BOSS</span></span></div>
+      <span class="version">WEB DEOBFUSCATOR</span>
+    </nav>
+    <section class="hero">
+      <div class="eyebrow"><i></i> LU A U · DEOBFUSCATION TOOL</div>
+      <h1>Recover your<br><span>Luau script.</span></h1>
+      <p class="intro">Masukkan link paste BaconBoss, jalankan proses deobfuscation, lalu unduh file hasilnya.</p>
+    </section>
+    <section class="panel">
+      <label for="pasteLink">YOUR LINK BACONBOSS</label>
+      <div class="input-wrap"><span class="link-icon">↗</span><input id="pasteLink" type="text" placeholder="Paste your BaconBoss link here..." autocomplete="off" spellcheck="false"></div>
+      <button id="deobfBtn"><span class="btn-label">DEOBF THIS</span><span class="arrow">↗</span></button>
+      <div class="progress-area" id="progressArea" hidden>
+        <div class="progress-head"><span id="statusText">Preparing...</span><span class="spinner"></span></div>
+        <div class="track"><div class="bar"></div></div>
+        <p class="substatus">Proses dapat memerlukan waktu. Jangan tutup halaman ini.</p>
+      </div>
+      <div class="message" id="message" role="status" aria-live="polite"></div>
+    </section>
+    <div class="features">
+      <div><span class="feature-icon">⌁</span><strong>Link to file</strong><small>Hasil langsung diunduh</small></div>
+      <div><span class="feature-icon">◷</span><strong>Process status</strong><small>Indikator selama proses</small></div>
+      <div><span class="feature-icon">⌑</span><strong>Luau output</strong><small>File hasil berformat .lua</small></div>
+    </div>
+    <footer>Powered by Bacon Guard / FORGE · <a href="https://github.com/Mainery-foxxie/bacon-deobfuscation/" target="_blank" rel="noreferrer">Project source</a></footer>
+  </main>
+  <script src="/app.js?v=2"></script>
+</body>
+</html>
