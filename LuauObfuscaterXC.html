@@ -1,0 +1,1781 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LuauObfuscaterXC · Roblox Luau Obfuscator</title>
+<style>
+:root{
+  --bg:#26282c; --panel:#2e3136; --panel2:#35393f; --line:#3d424a;
+  --txt:#e9ebee; --mut:#9aa0a8; --dim:#7c828b;
+  --ok:#3ddc84; --warn:#f5b83d; --err:#ff6b6b; --info:#4dabf7;
+  --rb:linear-gradient(90deg,#ff6b6b,#ffa94d,#ffd43b,#a9e34b,#38d9a9,#4dabf7,#9775fa,#f783ac);
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:
+    radial-gradient(1000px 520px at 12% -8%, rgba(255,255,255,.045), transparent 60%),
+    radial-gradient(900px 480px at 92% -4%, rgba(0,0,0,.30), transparent 55%),
+    var(--bg);
+  color:var(--txt);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  min-height:100vh;
+}
+@keyframes rbmove{0%{background-position:0% 50%}100%{background-position:300% 50%}}
+@keyframes cardIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes pulseGlow{0%,100%{box-shadow:0 6px 26px rgba(77,171,247,.30)}50%{box-shadow:0 8px 34px rgba(247,131,172,.40)}}
+
+.rb-anim{background-image:var(--rb);background-size:300% 100%;background-repeat:repeat;animation:rbmove 8s linear infinite}
+.rb-text{background-image:var(--rb);background-size:300% 100%;background-repeat:repeat;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rbmove 8s linear infinite}
+
+header{
+  display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+  padding:16px 22px;border-bottom:1px solid var(--line);
+  background:rgba(38,40,44,.82);backdrop-filter:blur(10px);
+  position:sticky;top:0;z-index:50;
+}
+.logo{font-size:1.3rem;font-weight:900;letter-spacing:.4px}
+.tagline{color:var(--mut);font-size:.82rem}
+header .spacer{flex:1}
+.btn{
+  background:var(--panel2);color:var(--txt);border:1px solid var(--line);
+  border-radius:10px;padding:9px 15px;font-size:.9rem;cursor:pointer;
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease,background-color .18s ease;
+  user-select:none;
+}
+.btn:hover{border-color:var(--info);transform:translateY(-1px)}
+.btn:active{transform:translateY(0) scale(.98)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn.primary{border:none;color:#17181c;font-weight:800}
+.btn.small{padding:6px 11px;font-size:.8rem}
+main{max-width:1000px;margin:0 auto;padding:26px 18px 70px;display:flex;flex-direction:column;gap:22px}
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:18px;
+  padding:22px;box-shadow:0 10px 34px rgba(0,0,0,.35);
+  animation:cardIn .55s ease both;
+}
+main>.card:nth-child(1){animation-delay:.05s}
+main>.card:nth-child(2){animation-delay:.15s}
+main>button.big-btn{animation:cardIn .55s ease .25s both}
+.card-head{display:flex;align-items:center;gap:12px;margin-bottom:15px;flex-wrap:wrap}
+.card-head h2{font-size:1.05rem;letter-spacing:.2px}
+.step{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:27px;height:27px;border-radius:9px;font-weight:900;font-size:.9rem;color:#17181c;
+}
+.hidden{display:none!important}
+textarea#srcInput{
+  width:100%;min-height:210px;resize:vertical;
+  background:#212327;color:#dbe4f0;border:1px solid var(--line);border-radius:12px;
+  padding:14px;font-family:var(--mono);font-size:.85rem;line-height:1.5;
+  transition:border-color .2s ease,box-shadow .2s ease;
+}
+textarea#srcInput:focus{outline:none;border-color:var(--info);box-shadow:0 0 0 3px rgba(77,171,247,.18)}
+textarea#srcInput.dragover{border-color:#f783ac;box-shadow:0 0 0 3px rgba(247,131,172,.25)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.actions{margin-top:12px}
+.counter{color:var(--mut);font-size:.8rem;margin-left:auto;font-family:var(--mono)}
+.note{color:var(--mut);font-size:.78rem;margin-top:10px;line-height:1.55}
+.note b{color:#c9d2dd}
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.presets .btn{font-size:.8rem}
+.presets .btn.active{border:none;color:#17181c;font-weight:800}
+.opts{display:flex;flex-direction:column;gap:4px}
+.opt{display:flex;align-items:center;gap:14px;padding:11px 12px;border-radius:12px;border:1px solid transparent;transition:background-color .2s ease,border-color .2s ease}
+.opt:hover{background:var(--panel2);border-color:var(--line)}
+.opt-text{flex:1}
+.opt-title{font-size:.92rem;font-weight:600}
+.opt-title .soft{color:var(--mut);font-weight:400}
+.opt-desc{font-size:.76rem;color:var(--mut);margin-top:2px;line-height:1.45}
+.opt input[type=checkbox]{display:none}
+.switch{width:44px;height:24px;border-radius:99px;background:#41454d;position:relative;cursor:pointer;transition:.25s;flex-shrink:0}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#aab1ba;transition:.25s}
+.opt input:checked + .switch{background-image:var(--rb);background-size:300% 100%;animation:rbmove 8s linear infinite}
+.opt input:checked + .switch::after{left:23px;background:#fff}
+.opt-slider{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.opt-slider input[type=range]{width:130px;accent-color:#4dabf7;cursor:pointer}
+.opt-slider .val{font-family:var(--mono);font-size:.8rem;color:var(--info);min-width:64px}
+select,input[type=text]{
+  background:#212327;color:var(--txt);border:1px solid var(--line);border-radius:9px;
+  padding:8px 11px;font-size:.85rem;transition:border-color .2s ease;
+}
+select:focus,input[type=text]:focus{outline:none;border-color:var(--info)}
+select:disabled{opacity:.5}
+.wm-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+.big-btn{
+  align-self:center;padding:17px 64px;font-size:1.12rem;font-weight:900;border:none;
+  border-radius:15px;cursor:pointer;color:#17181c;letter-spacing:1.5px;
+  animation:rbmove 8s linear infinite,pulseGlow 3.2s ease-in-out infinite,cardIn .55s ease .25s both;
+  transition:transform .2s ease;
+}
+.big-btn:hover:not(:disabled){transform:translateY(-2px) scale(1.02)}
+.big-btn:active:not(:disabled){transform:translateY(0) scale(.98)}
+.big-btn:disabled{opacity:.55;cursor:wait;animation:rbmove 8s linear infinite}
+.status-line{align-self:center;color:var(--mut);font-size:.85rem;min-height:1.3em;text-align:center}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.chip{font-family:var(--mono);font-size:.72rem;padding:4px 11px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);color:var(--mut)}
+.chip b{color:#7dd3fc}
+.provider-chip{font-size:.7rem;padding:3px 10px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);color:var(--info);font-weight:700;letter-spacing:.4px;text-transform:uppercase}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:17px;flex-wrap:wrap}
+.tab{background:none;border:none;color:var(--mut);padding:10px 16px;font-size:.9rem;cursor:pointer;position:relative;transition:color .2s ease}
+.tab::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:3px;border-radius:3px;background-image:var(--rb);background-size:300% 100%;animation:rbmove 6s linear infinite;opacity:0;transition:opacity .22s ease}
+.tab:hover{color:var(--txt)}
+.tab.active{color:var(--txt);font-weight:700}
+.tab.active::after{opacity:1}
+.tab-body{display:flex;flex-direction:column;gap:14px;animation:cardIn .4s ease both}
+pre.code{
+  background:#1f2125;border:1px solid var(--line);border-radius:12px;padding:14px;
+  font-family:var(--mono);font-size:.78rem;line-height:1.45;
+  max-height:420px;overflow:auto;white-space:pre;color:#9fb4d8;user-select:text;
+}
+pre.code::-webkit-scrollbar,textarea::-webkit-scrollbar{width:10px;height:10px}
+pre.code::-webkit-scrollbar-thumb,textarea::-webkit-scrollbar-thumb{background:#454a52;border-radius:8px}
+pre.code::-webkit-scrollbar-track,textarea::-webkit-scrollbar-track{background:transparent}
+.field label{display:block;font-size:.8rem;color:var(--mut);margin-bottom:6px;font-weight:600;letter-spacing:.3px}
+.code-box{
+  background:#1f2125;border:1px solid var(--line);border-radius:11px;padding:12px 14px;
+  font-family:var(--mono);font-size:.82rem;word-break:break-all;color:#7dd3fc;line-height:1.5;user-select:text;
+}
+.key-row{display:flex;gap:8px;align-items:center}
+.key-row input{
+  flex:1;background:#1f2125;border:1px solid var(--line);border-radius:10px;
+  padding:10px 12px;font-family:var(--mono);font-size:.85rem;color:#7dd3fc;
+}
+.url-status{font-size:.78rem;margin-top:7px;line-height:1.5}
+.url-status .warn{color:var(--warn)}
+.url-status .ok{color:var(--ok)}
+.loadstring-box{
+  border:2px solid transparent;border-radius:12px;padding:13px 15px;
+  background:linear-gradient(var(--panel2),var(--panel2)) padding-box,var(--rb) border-box;
+  background-size:100% 100%,300% 100%;
+  animation:rbmove 8s linear infinite;
+  font-family:var(--mono);font-size:.85rem;color:#f0e6ff;word-break:break-all;line-height:1.55;user-select:all;
+}
+.history h3{font-size:.9rem;margin-bottom:9px}
+.history-list{display:flex;flex-direction:column;gap:6px}
+.hist-item{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:.78rem}
+.hist-item .hk{font-family:var(--mono);color:#7dd3fc}
+.hist-item .hprov{font-size:.68rem;color:var(--dim);border:1px solid var(--line);border-radius:99px;padding:2px 8px}
+.hist-item .hd{color:var(--mut);margin-left:auto}
+.steps{display:flex;flex-direction:column;gap:16px}
+.step-block{border-left:3px solid transparent;border-image:var(--rb) 1;padding:2px 0 2px 15px}
+.step-block h4{font-size:.93rem;margin-bottom:7px}
+.step-block p{font-size:.8rem;color:var(--mut);line-height:1.6;margin-bottom:8px}
+.step-block p b{color:#c9d2dd}
+.step-block p code{background:#1f2125;padding:2px 7px;border-radius:6px;font-family:var(--mono);font-size:.78rem;color:#7dd3fc}
+details.supp{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--panel2)}
+details.supp summary{cursor:pointer;font-weight:700;font-size:.9rem;color:var(--mut)}
+details.supp[open] summary{color:var(--txt)}
+details.supp .steps{margin-top:14px}
+footer{position:relative;text-align:center;color:var(--mut);font-size:.75rem;padding:32px 18px 42px;line-height:1.75}
+footer::before{content:"";position:absolute;top:0;left:18%;right:18%;height:2px;background-image:var(--rb);background-size:300% 100%;animation:rbmove 8s linear infinite;border-radius:2px}
+footer b{color:#c9d2dd}
+.modal{position:fixed;inset:0;background:rgba(12,13,15,.78);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;z-index:100;padding:18px;animation:cardIn .25s ease both}
+.modal-card{background:var(--panel);border:1px solid var(--line);border-radius:18px;width:100%;max-width:560px;max-height:92vh;overflow:auto;padding:24px;box-shadow:0 18px 60px rgba(0,0,0,.55);animation:cardIn .3s ease both}
+.modal-card h3{margin-bottom:4px;font-size:1.1rem}
+.modal-card .sub{color:var(--mut);font-size:.78rem;margin-bottom:16px;line-height:1.5}
+.modal-card .field{margin-bottom:12px}
+.modal-card input[type=text]{width:100%}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.conn-status{font-size:.8rem;min-height:1.3em;line-height:1.5}
+.provider-switch{display:flex;gap:8px;margin-bottom:16px}
+.provider-switch button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--mut);font-size:.88rem;font-weight:700;cursor:pointer;transition:.2s}
+.provider-switch button.active{border:none;color:#17181c;background-image:var(--rb);background-size:300% 100%;animation:rbmove 8s linear infinite}
+.setup-pages{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:4px;padding-top:12px;border-top:1px dashed var(--line)}
+.setup-pages .hint{font-size:.74rem;color:var(--dim);line-height:1.5}
+#toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:200}
+.toast{background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--info);border-radius:10px;padding:10px 16px;font-size:.85rem;max-width:360px;box-shadow:0 8px 22px rgba(0,0,0,.5);animation:cardIn .22s ease both}
+.toast.ok{border-left-color:var(--ok)}
+.toast.warn{border-left-color:var(--warn)}
+.toast.err{border-left-color:var(--err)}
+@media(max-width:640px){
+  .big-btn{width:100%}
+  .stats{width:100%;margin-left:0}
+  .counter{margin-left:0;width:100%}
+  pre.code{font-size:.72rem}
+  header{padding:14px 16px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo rb-text">LuauObfuscaterXC</div>
+  <div class="tagline">Roblox Luau Obfuscator - Anti-Tamper - Anti-Decrypt - paste server</div>
+  <div class="spacer"></div>
+  <button class="btn" id="btnSettings">Settings Hosting</button>
+</header>
+
+<main>
+
+  <!-- ============ 1 · INPUT ============ -->
+  <section class="card">
+    <div class="card-head">
+      <span class="step rb-anim">1</span><h2>Masukkan Script</h2>
+    </div>
+    <textarea id="srcInput" spellcheck="false" placeholder="-- tempel atau drop script .lua lu di sini..."></textarea>
+    <div class="row actions">
+      <button class="btn" id="btnUpload">Upload File</button>
+      <input type="file" id="fileInput" accept=".lua,.luau,.txt,.lua.txt" hidden>
+      <button class="btn" id="btnSample">Contoh Script</button>
+      <button class="btn" id="btnClear">Bersihkan</button>
+      <span class="counter" id="srcCounter">0 bytes · 0 baris</span>
+    </div>
+    <p class="note">Pastiin script lu <b>sudah jalan normal</b> sebelum di-obf. Hasil obf butuh <b>loadstring</b> (executor / game yang LoadStringEnabled-nya aktif). Shortcut: <b>Ctrl+Enter</b> untuk Obfuscate.</p>
+  </section>
+
+  <!-- ============ 2 · PROTEKSI ============ -->
+  <section class="card">
+    <div class="card-head">
+      <span class="step rb-anim">2</span><h2>Proteksi</h2>
+    </div>
+    <div class="presets">
+      <button class="btn" data-preset="max">Maksimal</button>
+      <button class="btn active" data-preset="balanced">Seimbang</button>
+      <button class="btn" data-preset="light">Ringan</button>
+    </div>
+    <div class="opts">
+
+      <label class="opt">
+        <div class="opt-text">
+          <div class="opt-title">Anti-Tamper</div>
+          <div class="opt-desc">Checksum djb2 dobel (payload + plaintext). Script diubah sedikit aja langsung rusak diam-diam dan nggak jalan.</div>
+        </div>
+        <input type="checkbox" id="optTamper" checked><span class="switch"></span>
+      </label>
+
+      <label class="opt">
+        <div class="opt-text">
+          <div class="opt-title">Anti-Decrypt <span class="soft">(enkripsi berlapis)</span></div>
+          <div class="opt-desc">Payload di-enkrip bertingkat (base64 alphabet acak + stream cipher), tiap layer beda key yang dipecah-pecah. Makin banyak layer, makin panjang hasilnya dan makin susah dibongkar.</div>
+        </div>
+        <div class="opt-slider">
+          <input type="range" id="optLayers" min="1" max="8" value="5">
+          <span class="val" id="optLayersVal">5 layers</span>
+        </div>
+        <input type="checkbox" id="optDecrypt" checked><span class="switch"></span>
+      </label>
+
+      <label class="opt">
+        <div class="opt-text">
+          <div class="opt-title">Anti-Debug</div>
+          <div class="opt-desc">Tripwire waktu (os.clock). Kalau script di-step atau di-trace debugger, otomatis rusak.</div>
+        </div>
+        <input type="checkbox" id="optDebug" checked><span class="switch"></span>
+      </label>
+
+      <label class="opt">
+        <div class="opt-text">
+          <div class="opt-title">Junk Code</div>
+          <div class="opt-desc">Suntik dead-code acak biar nggak keliatan mana logika aslinya dan hasil obf makin panjang.</div>
+        </div>
+        <div class="opt-slider">
+          <select id="optJunk">
+            <option value="0">Mati</option>
+            <option value="1">Sedikit</option>
+            <option value="2" selected>Sedang</option>
+            <option value="3">Banyak</option>
+          </select>
+        </div>
+        <input type="checkbox" id="optJunkOn" checked><span class="switch"></span>
+      </label>
+
+      <label class="opt">
+        <div class="opt-text">
+          <div class="opt-title">Watermark</div>
+          <div class="opt-desc">Komentar brand di baris pertama hasil obf.</div>
+          <div class="wm-row">
+          <input type="text" id="optWatermark" value="LuauObfuscaterXC" maxlength="60">
+          <input type="checkbox" id="optWmOn" checked><span class="switch"></span>
+          </div>
+        </div>
+      </label>
+
+    </div>
+  </section>
+
+  <!-- ============ OBF BUTTON ============ -->
+  <button class="big-btn rb-anim" id="btnObf">OBFUSCATE</button>
+  <div class="status-line" id="obfStatus"></div>
+
+  <!-- ============ 3 · HASIL ============ -->
+  <section class="card hidden" id="cardResult">
+    <div class="card-head">
+      <span class="step rb-anim">3</span><h2>Hasil</h2>
+      <span class="provider-chip" id="providerChip">github</span>
+      <div class="stats" id="stats"></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="tabLoadstring">Loadstring</button>
+      <button class="tab" data-tab="tabScript">Script Obf</button>
+      <button class="tab" data-tab="tabHosting">Hosting</button>
+    </div>
+
+    <!-- TAB: LOADSTRING -->
+    <div class="tab-body" id="tabLoadstring">
+      <div class="field">
+        <label>RANDOM STRING (NAMA FILE / ID SCRIPT LU)</label>
+        <div class="key-row">
+          <input type="text" id="resKey" readonly>
+          <button class="btn" id="btnRegenKey" title="Generate random string baru">Regenerate</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>URL SCRIPT</label>
+        <div class="code-box" id="resUrl">-</div>
+        <div class="url-status" id="urlStatus"></div>
+      </div>
+      <div class="field">
+        <label>LOADSTRING - COPY INI KE EXECUTOR</label>
+        <div class="loadstring-box" id="resLoadstring">-</div>
+      </div>
+      <div class="row">
+        <button class="btn primary rb-anim" id="btnUploadPaste">Upload &amp; Aktifkan URL</button>
+        <button class="btn" id="btnCopyLs">Copy Loadstring</button>
+        <button class="btn" id="btnCopyUrl">Copy URL</button>
+      </div>
+      <p class="note" id="hostNote">URL aktif setelah lu klik <b>Upload</b> dan hosting-nya ke-setting (panduan di tab <b>Hosting</b>). File yang di-upload = script obf lu <b>persis, byte-for-byte, nggak diubah sama sekali</b>, disimpan dengan nama <b>random string di path URL</b> (tanpa <b>?key=</b>). Belum hosting? Script tetap bisa dipakai langsung dari tab <b>Script Obf</b>.</p>
+      <div class="history">
+        <h3>RIWAYAT UPLOAD (DISIMPAN DI BROWSER INI)</h3>
+        <div class="history-list" id="historyList"></div>
+      </div>
+    </div>
+
+    <!-- TAB: SCRIPT -->
+    <div class="tab-body hidden" id="tabScript">
+      <div class="row">
+        <button class="btn" id="btnCopyCode">Copy Script</button>
+        <button class="btn primary rb-anim" id="btnDownload">Download .lua</button>
+      </div>
+      <pre class="code" id="resCode">-</pre>
+    </div>
+
+    <!-- TAB: HOSTING -->
+    <div class="tab-body hidden" id="tabHosting">
+      <div class="steps">
+        <div class="step-block">
+          <h4>1 - Bikin repo GitHub buat jadi paste server</h4>
+          <p>Login ke <code>github.com</code> &gt; New repository &gt; kasih nama bebas (mis. <code>kanjutluaroblox</code>) &gt; set <b>Public</b> &gt; Create. Nggak perlu README. Repo ini jadi "server paste" lu: semua script obf disimpen di sini dan disajikan lewat <b>GitHub Pages</b> - tanpa backend, tanpa JS, gratis.</p>
+        </div>
+        <div class="step-block">
+          <h4>2 - Bikin token upload</h4>
+          <p>GitHub &gt; Settings &gt; Developer settings &gt; <b>Personal access tokens</b> &gt; <b>Fine-grained tokens</b> &gt; Generate new token &gt; di <i>Repository access</i> pilih repo tadi &gt; di <i>Permissions</i> set <code>Contents: Read and write</code> <b>+</b> <code>Pages: Read and write</code> (buat tombol aktifin Pages otomatis) &gt; Generate &gt; copy token.</p>
+        </div>
+        <div class="step-block">
+          <h4>3 - Hubungkan + aktifkan GitHub Pages</h4>
+          <p>Klik <b>Settings Hosting</b> di header &gt; Provider <b>GitHub Pages</b> &gt; isi token, username, repo, folder (default <code>functions/v1</code>) &gt; <b>Simpan</b> &gt; klik <b>Aktifkan GitHub Pages</b>. Kalau mau manual: repo &gt; Settings &gt; Pages &gt; Deploy from a branch &gt; pilih <code>main</code>.</p>
+        </div>
+        <div class="step-block">
+          <h4>4 - Upload &amp; dapat loadstring</h4>
+          <p>Obfuscate script lu &gt; tab <b>Loadstring</b> &gt; klik <b>Upload &amp; Aktifkan URL</b>. Script obf lu di-upload <b>persis (nggak diubah)</b> ke folder <code>functions/v1/</code> dengan nama file <b>random string</b>, jadi URL-nya gini - <b>tanpa ?key=</b>, random string-nya langsung di path:</p>
+          <div class="loadstring-box" style="margin-top:6px">loadstring(game:HttpGet("https://username.github.io/kanjutluaroblox/functions/v1/lshd_404df8dff4ee8308911f8cb155cf0d78"))()</div>
+          <p style="margin-top:8px"><b>Catatan:</b> GitHub Pages butuh <b>±1 menit rebuild</b> tiap upload baru sebelum URL-nya kebaca. Kalau mau <b>instan</b>, di Settings &gt; Gaya URL pilih <code>raw.githubusercontent</code> (URL-nya beda format tapi langsung aktif). Mau nama path sendiri (mis. <code>kanjutluaroblox/functions/v1</code> di repo utama)? Ganti isi <b>Folder</b> di Settings jadi <code>kanjutluaroblox/functions/v1</code>.</p>
+        </div>
+        <details class="supp">
+          <summary>Alternatif: hosting pakai Supabase (serve-paste + ?key=)</summary>
+          <div class="steps">
+            <div class="step-block">
+              <h4>A - Bikin table</h4>
+              <p>Project Supabase lu &gt; <b>SQL Editor</b> &gt; paste &amp; Run:</p>
+              <button class="btn small" id="btnCopySql" style="margin-bottom:8px">Copy SQL</button>
+              <pre class="code" id="sqlCode"></pre>
+            </div>
+            <div class="step-block">
+              <h4>B - Deploy Edge Function</h4>
+              <p>Dashboard &gt; <b>Edge Functions</b> &gt; Create function &gt; nama <code>serve-paste</code> (bisa diganti, mis. <code>RyyTst</code> - URL ikut berubah jadi <code>/functions/v1/RyyTst?key=...</code>) &gt; paste kode ini &gt; Deploy:</p>
+              <button class="btn small" id="btnCopyEdge" style="margin-bottom:8px">Copy Kode Function</button>
+              <pre class="code" id="edgeCode"></pre>
+            </div>
+            <div class="step-block">
+              <h4>C - Hubungkan</h4>
+              <p>Settings Hosting &gt; Provider pilih <b>Supabase</b> &gt; isi Project URL (<code>https://xxxxx.supabase.co</code>) + anon key &gt; Simpan &gt; Upload seperti biasa.</p>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+  </section>
+</main>
+
+<footer>
+  <b>LuauObfuscaterXC</b> - Roblox Luau obfuscator buat jaga script hasil karya lu.<br>
+  Kompatibel mayoritas executor (bit32 / bit / pure-Lua fallback). Nggak ada obfuscator yang 100% aman - ini nge-raise effort nyerangnya setinggi mungkin. Gunakan buat proteksi karya sendiri.
+</footer>
+
+<!-- ============ SETTINGS MODAL ============ -->
+<div class="modal hidden" id="settingsModal">
+  <div class="modal-card">
+    <h3>Settings Hosting</h3>
+    <div class="sub">Paste server via <b>GitHub Pages</b> (rekomendasi - repo GitHub lu jadi server, URL: username.github.io/repo/functions/v1/randomstring) atau Supabase. Credential cuma disimpan lokal di browser lu.</div>
+
+    <div class="provider-switch">
+      <button id="provGithub" class="active">GitHub Pages</button>
+      <button id="provSupabase">Supabase</button>
+    </div>
+
+    <div id="ghFields">
+      <div class="field">
+        <label>PERSONAL ACCESS TOKEN</label>
+        <input type="text" id="setGhToken" placeholder="github_pat_... / ghp_...">
+      </div>
+      <div class="row" style="margin-bottom:12px;gap:8px">
+        <div class="field" style="flex:1">
+          <label>USERNAME GITHUB</label>
+          <input type="text" id="setGhOwner" placeholder="username">
+        </div>
+        <div class="field" style="flex:1">
+          <label>NAMA REPO (JADI PASTE SERVER)</label>
+          <input type="text" id="setGhRepo" placeholder="kanjutluaroblox">
+        </div>
+      </div>
+      <div class="row" style="margin-bottom:12px;gap:8px">
+        <div class="field" style="flex:1">
+          <label>BRANCH</label>
+          <input type="text" id="setGhBranch" value="main">
+        </div>
+        <div class="field" style="flex:1">
+          <label>FOLDER PATH SCRIPT</label>
+          <input type="text" id="setGhFolder" value="functions/v1">
+        </div>
+      </div>
+      <div class="field">
+        <label>NAMA FILE</label>
+        <select id="setGhExt">
+          <option value="">random string saja (kayak contoh, tanpa ekstensi)</option>
+          <option value="lua">random string + .lua</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>GAYA URL</label>
+        <select id="setGhUrlMode">
+          <option value="pages">GitHub Pages (username.github.io/repo/functions/v1/random)</option>
+          <option value="raw">raw.githubusercontent (instan, format URL github)</option>
+          <option value="custom">custom base (GitHub Pages + domain / repo utama)</option>
+        </select>
+      </div>
+      <div class="field" id="ghCustomBaseWrap" style="display:none">
+        <label>CUSTOM URL BASE</label>
+        <input type="text" id="setGhCustomBase" placeholder="https://username.github.io atau https://domainlu.com/kanjutluaroblox">
+      </div>
+      <div class="setup-pages">
+        <button class="btn" id="btnSetupPages">Aktifkan GitHub Pages</button>
+        <span class="hint">Bikin repo lu jadi site GitHub Pages otomatis (butuh permission <b>Pages: Read and write</b> di token). Sekaligus upload file .nojekyll biar build-nya statis murni.</span>
+      </div>
+    </div>
+
+    <div id="sbFields" style="display:none">
+      <div class="field">
+        <label>PROJECT URL SUPABASE</label>
+        <input type="text" id="setBase" placeholder="https://xxxxx.supabase.co">
+      </div>
+      <div class="field">
+        <label>ANON KEY (PROJECT SETTINGS &gt; API)</label>
+        <input type="text" id="setAnon" placeholder="eyJhbGciOi...anon">
+      </div>
+      <div class="row" style="margin-bottom:12px;gap:8px">
+        <div class="field" style="flex:1">
+          <label>TABLE</label>
+          <input type="text" id="setTable" value="pastes">
+        </div>
+        <div class="field" style="flex:1">
+          <label>NAMA FUNCTION</label>
+          <input type="text" id="setFunc" value="serve-paste">
+        </div>
+      </div>
+      <div class="field">
+        <label>GAYA URL</label>
+        <select id="setUrlStyle">
+          <option value="query">?key=xxxx (kayak contoh lshd_...)</option>
+          <option value="path">/random string di belakang path (tanpa ?key=)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row" style="margin-bottom:12px;gap:8px">
+      <div class="field" style="flex:1">
+        <label>GAYA RANDOM STRING</label>
+        <select id="setKeyStyle">
+          <option value="hex">hex (lshd_1a2b3c...)</option>
+          <option value="kata">kata (nebula-flare-7k2m)</option>
+        </select>
+      </div>
+      <div class="field" style="flex:1">
+        <label>PREFIX</label>
+        <input type="text" id="setKeyPrefix" value="lshd_" maxlength="16">
+      </div>
+    </div>
+
+    <div class="conn-status" id="connStatus"></div>
+    <div class="modal-actions">
+      <button class="btn" id="btnTestConn">Test Koneksi</button>
+      <button class="btn" id="btnCloseSettings">Tutup</button>
+      <button class="btn primary rb-anim" id="btnSaveSettings">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+/* ===== ENGINE INJECT ===== */
+/* =========================================================================
+ * RyyTst Obf — Roblox Lua Obfuscator Engine
+ * -------------------------------------------------------------------------
+ * Fitur:
+ *  - Multi-layer encryption (payload di-enkrip berulang, tiap layer punya
+ *    key + alphabet base64 custom yang beda-beda)
+ *  - Stream cipher xorshift32 seeded dari key yang di-obfuscate
+ *  - Anti-Tamper  : hash djb2 plaintext (E1) + hash payload b64 (E2),
+ *                  dicek saat runtime -> kalau beda, script "rusak diam-diam"
+ *  - Anti-Decrypt : layer bertingkat + key literal di-obfuscate + payload
+ *                  dipecah jadi banyak chunk
+ *  - Anti-Debug   : tripwire os.clock() (kalau di-step debugger -> lambat ->
+ *                  payload dirusak)
+ *  - Junk code generator (dead code yang iner)
+ *
+ * Output 100% source-level Lua/Luau (aman buat loadstring executor).
+ * ========================================================================= */
+(function (global) {
+  'use strict';
+
+  var VERSION = '1.1.0';
+
+  /* ---------------------------- utils ---------------------------------- */
+
+  function randInt(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)];
+  }
+  function shuffle(arr) {
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr;
+  }
+  function toHex(n) {
+    var h = (n >>> 0).toString(16).toUpperCase();
+    while (h.length < 8) h = '0' + h;
+    return h;
+  }
+
+  var _te = (typeof TextEncoder !== 'undefined') ? new TextEncoder() : null;
+  function utf8Bytes(str) {
+    if (_te) return new Uint8Array(_te.encode(str));
+    // fallback (tidak diharapkan perlu di environment modern)
+    var out = [];
+    for (var i = 0; i < str.length; i++) {
+      var c = str.charCodeAt(i);
+      if (c < 0x80) out.push(c);
+      else if (c < 0x800) { out.push(0xC0 | (c >> 6), 0x80 | (c & 63)); }
+      else { out.push(0xE0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63)); }
+    }
+    return new Uint8Array(out);
+  }
+  function asciiBytes(s) {
+    var a = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i) & 0xFF;
+    return a;
+  }
+
+  /* ------------------------- crypto primitives ------------------------- */
+
+  // xorshift32 — HARUS identik dengan generator Lua-nya
+  function xs32(x) {
+    x = (x ^ (x << 13)) >>> 0;
+    x = (x ^ (x >>> 17)) >>> 0;
+    x = (x ^ (x << 5)) >>> 0;
+    return x >>> 0;
+  }
+
+  // djb2 32-bit — identik dengan H() di Lua (semua operand positif < 2^37, exact di double)
+  function djb2(bytes, init) {
+    var h = init >>> 0;
+    for (var i = 0; i < bytes.length; i++) {
+      h = (h * 33 + bytes[i]) % 4294967296;
+    }
+    return h >>> 0;
+  }
+
+  // stream cipher: keystream = low byte xorshift state setelah tiap step
+  function encryptBytes(bytes, seed) {
+    var out = new Uint8Array(bytes.length);
+    var s = seed >>> 0;
+    if (s === 0) s = 0x9E3779B9;
+    for (var i = 0; i < bytes.length; i++) {
+      s = xs32(s);
+      out[i] = (bytes[i] ^ (s % 256)) & 0xFF;
+    }
+    return out;
+  }
+
+  /* --------------------- custom base64 (b64) --------------------------- */
+
+  // pool karakter: aman buat literal Lua ("..." tanpa escape) — tanpa " dan \
+  var B64_POOL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!$&*+-/:;<=>?^_|~';
+
+  function makeAlphabet() {
+    var pool = shuffle(B64_POOL.split(''));
+    return pool.slice(0, 64).join('');
+  }
+
+  function b64Encode(bytes, alpha) {
+    var out = '';
+    for (var i = 0; i < bytes.length; i += 3) {
+      var b0 = bytes[i];
+      var b1 = i + 1 < bytes.length ? bytes[i + 1] : -1;
+      var b2 = i + 2 < bytes.length ? bytes[i + 2] : -1;
+      out += alpha[(b0 >> 2) & 63];
+      out += alpha[((b0 & 3) << 4) | ((b1 >= 0 ? b1 : 0) >> 4)];
+      if (b1 >= 0) out += alpha[((b1 & 15) << 2) | ((b2 >= 0 ? b2 : 0) >> 6)];
+      if (b2 >= 0) out += alpha[b2 & 63];
+    }
+    return out;
+  }
+
+  /* --------------------------- name pool -------------------------------- */
+
+  var NAME_FIRST = 'lIiOo_';
+  var NAME_REST = 'lIiOo0_';
+  var NAME_BLOCK = {
+    'and': 1, 'break': 1, 'do': 1, 'else': 1, 'elseif': 1, 'end': 1, 'false': 1,
+    'for': 1, 'function': 1, 'if': 1, 'in': 1, 'local': 1, 'nil': 1, 'not': 1,
+    'or': 1, 'repeat': 1, 'return': 1, 'then': 1, 'true': 1, 'until': 1,
+    'while': 1, 'continue': 1, 'self': 1, 'bit32': 1, 'string': 1, 'table': 1,
+    'math': 1, 'os': 1, 'io': 1, 'coroutine': 1, 'debug': 1, 'utf8': 1,
+    'loadstring': 1, 'load': 1, 'require': 1, 'pcall': 1, 'xpcall': 1,
+    'print': 1, 'error': 1, 'assert': 1, 'ipairs': 1, 'pairs': 1, 'next': 1,
+    'select': 1, 'unpack': 1, 'type': 1, 'typeof': 1, 'tostring': 1,
+    'tonumber': 1, 'rawget': 1, 'rawset': 1, 'rawequal': 1, 'rawlen': 1,
+    'setmetatable': 1, 'getmetatable': 1, 'getfenv': 1, 'setfenv': 1,
+    'game': 1, 'workspace': 1, 'script': 1, 'shared': 1, '_G': 1, '_ENV': 1,
+    'newproxy': 1, 'collectgarbage': 1, 'module': 1
+  };
+
+  function makeNamer() {
+    var used = Object.create(null);
+    for (var k in NAME_BLOCK) used[k] = 1;
+    return function () {
+      for (var tries = 0; tries < 1000; tries++) {
+        var len = randInt(3, 7);
+        var n = NAME_FIRST[randInt(0, NAME_FIRST.length - 1)];
+        for (var i = 1; i < len; i++) {
+          n += NAME_REST[randInt(0, NAME_REST.length - 1)];
+        }
+        if (!used[n]) { used[n] = 1; return n; }
+      }
+      // fallback super-amannya
+      var f = '_j' + randInt(100000, 999999);
+      while (used[f]) f += '_';
+      used[f] = 1;
+      return f;
+    };
+  }
+
+  /* ---------------------- expression obfuscation ------------------------ */
+
+  // nilai < 2^32 -> expression Lua yang menyembunyikan angka aslinya
+  // nBX = nama local fungsi bxor di layer itu (biar nggak hardcoded bit32)
+  function numExpr(v, nBX) {
+    v = v >>> 0;
+    var style = randInt(1, 3);
+    if (style === 1) {
+      var a = randInt(1, 0xFFFFFFF) * 16 + randInt(0, 15); // random 32-bit-ish
+      a = a >>> 0;
+      var b = (a ^ v) >>> 0;
+      return nBX + '(0x' + toHex(a) + ', 0x' + toHex(b) + ')';
+    }
+    if (style === 2) {
+      var r = randInt(1, 0x3FFFFFFF);
+      return '(' + (v + r) + ' - ' + r + ')';
+    }
+    // triple xor biar makin susah di-trace
+    var a2 = randInt(1, 0xFFFFFFF) * 16 + randInt(0, 15);
+    a2 = a2 >>> 0;
+    var a3 = randInt(1, 0xFFFFFFF) * 16 + randInt(0, 15);
+    a3 = a3 >>> 0;
+    var a4 = ((a2 ^ a3) ^ v) >>> 0;
+    return nBX + '(' + nBX + '(0x' + toHex(a2) + ', 0x' + toHex(a3) + '), 0x' + toHex(a4) + ')';
+  }
+
+  /* ---------------------------- junk code ------------------------------- */
+
+  function junkWord() {
+    var s = '';
+    var n = randInt(4, 10);
+    var CH = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    for (var i = 0; i < n; i++) s += CH[randInt(0, CH.length - 1)];
+    return s;
+  }
+  function junkInt() { return randInt(1, 2147483646); }
+
+  function genJunkStmt(namer) {
+    // junk 100% aritmetika/string — nggak butuh bit32, jadi aman di environment apapun
+    var style = randInt(1, 7);
+    var a = namer();
+    switch (style) {
+      case 1:
+        return 'local ' + a + ' = (' + junkInt() + ' - ' + junkInt() + ') % ' + (randInt(97, 999) + 1);
+      case 2: {
+        var b = namer();
+        return 'local ' + a + ', ' + b + ' = ' + junkInt() + ', ' + junkInt();
+      }
+      case 3: {
+        var k1 = junkInt(), k2 = junkInt();
+        return 'local ' + a + ' = { [' + k1 + '] = ' + junkInt() + ', [' + k2 + '] = "' + junkWord() + '" }';
+      }
+      case 4: {
+        var lo = junkInt(), hi = junkInt();
+        if (lo > hi) { var t = lo; lo = hi; hi = t; }
+        return 'if ' + hi + ' > ' + lo + ' then\nlocal ' + a + ' = "' + junkWord() + '"\nend';
+      }
+      case 5: {
+        var p = namer();
+        var m = randInt(97, 9999);
+        return 'local function ' + a + '(' + p + ')\nreturn (' + p + ' * ' + junkInt() + ') % ' + m + '\nend';
+      }
+      case 6: {
+        var n1 = randInt(1, 0xFFFF), n2 = randInt(2, 999);
+        return 'local ' + a + ' = (' + n1 + ' ^ 2 + ' + junkInt() + ') / ' + n2;
+      }
+      default:
+        return 'local ' + a + ' = string.char(' + randInt(33, 126) + ', ' + randInt(33, 126) + ', ' + randInt(33, 126) + ')';
+    }
+  }
+
+  /* --------------------------- layer builder ---------------------------- */
+
+  function buildLayer(plainSrc, o) {
+    var namer = makeNamer();
+    var nBX = namer(), nLS = namer(), nRS = namer(), nLD = namer(),
+        nK = namer(), nE2 = namer(), nE1 = namer(), nP = namer(), nA = namer(),
+        nM = namer(), nD = namer(), nH = namer(), nS = namer(), nC = namer(),
+        nSt = namer(), nT = namer(), nI = namer(), nJ = namer(), nX = namer(),
+        nF = namer(), nCLK = namer(), nT0 = namer(), nO = namer(), nN = namer();
+
+    var plain = utf8Bytes(plainSrc);
+
+    /* --- key: regenerasi kalau hash-nya 0 --- */
+    var key, seed;
+    for (var guard = 0; guard < 100; guard++) {
+      key = new Uint8Array(randInt(10, 16));
+      for (var i = 0; i < key.length; i++) key[i] = randInt(0, 255);
+      seed = djb2(key, 5381);
+      if (seed !== 0) break;
+    }
+
+    var cipher = encryptBytes(plain, seed);
+    var alpha = makeAlphabet();
+    var b64 = b64Encode(cipher, alpha);
+    var e1 = djb2(plain, 5381);            // hash plaintext
+    var e2 = djb2(asciiBytes(b64), 2654435761); // hash payload b64
+
+    // threshold anti-debug (detik) — ukuran-aware biar nggak false-positive
+    var thr = Math.max(5, Math.ceil(plain.length / 20000));
+
+    /* --- key literal: dipecah jadi 2 bagian, tiap bagian gaya-nya beda --- */
+    function keyPartLit(bytes) {
+      if (!bytes.length) return '""';
+      var style = randInt(1, 2);
+      if (style === 1) {
+        var ks = '';
+        for (var q = 0; q < bytes.length; q++) {
+          var d = String(bytes[q]);
+          while (d.length < 3) d = '0' + d;
+          ks += '\\' + d;
+        }
+        return '"' + ks + '"';
+      }
+      var parts = [];
+      for (var q2 = 0; q2 < bytes.length; q2++) parts.push(String(bytes[q2]));
+      return 'string.char(' + parts.join(', ') + ')';
+    }
+    var keyMid = Math.floor(key.length / 2);
+    var keyLit = keyPartLit(key.subarray(0, keyMid)) + ' .. ' + keyPartLit(key.subarray(keyMid));
+
+    /* --- payload dipecah jadi chunks --- */
+    var chunkLines = [];
+    var pos = 0;
+    var chunkCount = Math.max(2, Math.min(8, Math.ceil(b64.length / randInt(60, 200))));
+    var step = Math.ceil(b64.length / chunkCount);
+    var chunks = [];
+    while (pos < b64.length) {
+      chunks.push(b64.slice(pos, pos + step));
+      pos += step;
+    }
+    if (!chunks.length) chunks.push('');
+    chunkLines.push('local ' + nP + ' = "' + chunks[0] + '"');
+    for (var ci = 1; ci < chunks.length; ci++) {
+      chunkLines.push('  .. "' + chunks[ci] + '"');
+    }
+
+    /* --- statement list ---
+       Catatan scoping Lua: local harus muncul SECARA TEKSTUAL sebelum dipakai.
+       Maka shuffle hanya dilakukan DALAM grup yang aman:
+         g0: [BX, LS, RS, LD]        (resolver bit-op + loadstring, bebas urutan)
+         g1: [CLK, t0]              (berurutan, CLK dulu)
+         g2: [K, E2, E1]            (bebas urutan antar anggota)
+         g3: [A, M] + map-loop      (A,M bebas; loop SETELAH keduanya)
+         g4: [D, H, S]              (harus setelah g3 karena D capture M)
+         body: fix order
+    */
+    var g0 = [], g1 = [], g2 = [], g3 = [], g4 = [], body = [];
+
+    // resolver kompatibilitas executor: bit32 (Luau) -> bit (LuaJIT) -> pure Lua
+    g0.push(
+      'local ' + nBX + ' = bit32 and bit32.bxor or bit and bit.bxor or function(a, b) local r, p = 0, 1 for _ = 0, 31 do local ab = a % 2 local bb = b % 2 if ab ~= bb then r = r + p end a = (a - ab) / 2 b = (b - bb) / 2 p = p * 2 end return r end',
+      'local ' + nLS + ' = bit32 and bit32.lshift or bit and bit.lshift or function(a, n) return (a * 2 ^ n) % 4294967296 end',
+      'local ' + nRS + ' = bit32 and bit32.rshift or bit and bit.rshift or function(a, n) return math.floor(a / 2 ^ n) end',
+      'local ' + nLD + ' = loadstring or load'
+    );
+    shuffle(g0);
+
+    if (o.antiDebug) {
+      g1.push(
+        'local ' + nCLK + ' = os and os.clock or function() return 0 end',
+        'local ' + nT0 + ' = ' + nCLK + '()'
+      );
+    }
+
+    g2.push('local ' + nK + ' = ' + keyLit);
+    if (o.antiTamper) {
+      g2.push('local ' + nE2 + ' = ' + numExpr(e2, nBX));
+      g2.push('local ' + nE1 + ' = ' + numExpr(e1, nBX));
+    }
+    shuffle(g2);
+
+    g3.push('local ' + nA + ' = "' + alpha + '"');
+    g3.push('local ' + nM + ' = {}');
+    shuffle(g3);
+    g3.push(
+      'for ' + nI + ' = 1, #' + nA + ' do ' + nM + '[string.sub(' + nA + ', ' + nI + ', ' + nI + ')] = ' + nI + ' - 1 end'
+    );
+
+    g4.push(
+      'local function ' + nD + '(s)\n' +
+      'local ' + nO + ', ' + nN + ' = {}, 0\n' +
+      'local L = #s\n' +
+      'local j = 1\n' +
+      'while j <= L do\n' +
+      'local a = ' + nM + '[string.sub(s, j, j)] or 0\n' +
+      'local b = ' + nM + '[string.sub(s, j + 1, j + 1)] or 0\n' +
+      'local c = ' + nM + '[string.sub(s, j + 2, j + 2)] or 0\n' +
+      'local d = ' + nM + '[string.sub(s, j + 3, j + 3)] or 0\n' +
+      nN + ' = ' + nN + ' + 1\n' +
+      nO + '[' + nN + '] = string.char(math.floor(a * 4 + b / 16))\n' +
+      'if j + 2 <= L then\n' +
+      nN + ' = ' + nN + ' + 1\n' +
+      nO + '[' + nN + '] = string.char((b % 16) * 16 + math.floor(c / 4))\n' +
+      'end\n' +
+      'if j + 3 <= L then\n' +
+      nN + ' = ' + nN + ' + 1\n' +
+      nO + '[' + nN + '] = string.char((c % 4) * 64 + d)\n' +
+      'end\n' +
+      'j = j + 4\n' +
+      'end\n' +
+      'return table.concat(' + nO + ')\n' +
+      'end'
+    );
+    g4.push(
+      'local function ' + nH + '(s, h)\n' +
+      'for ' + nJ + ' = 1, #s do h = (h * 33 + string.byte(s, ' + nJ + ')) % 4294967296 end\n' +
+      'return h\n' +
+      'end'
+    );
+    g4.push(
+      'local function ' + nS + '(x)\n' +
+      'x = ' + nBX + '(x, ' + nLS + '(x, 13))\n' +
+      'x = ' + nBX + '(x, ' + nRS + '(x, 17))\n' +
+      'x = ' + nBX + '(x, ' + nLS + '(x, 5))\n' +
+      'return x\n' +
+      'end'
+    );
+    shuffle(g4);
+
+    body.push(
+      'local ' + nC + ' = ' + nD + '(' + nP + ')',
+      'local ' + nSt + ' = ' + nH + '(' + nK + ', 5381)',
+      'if ' + nSt + ' == 0 then ' + nSt + ' = 1640531527 end',
+      'local ' + nT + ' = {}',
+      'for ' + nI + ' = 1, #' + nC + ' do\n' +
+      nSt + ' = ' + nS + '(' + nSt + ')\n' +
+      nT + '[' + nI + '] = string.char(' + nBX + '(string.byte(' + nC + ', ' + nI + '), ' + nSt + ' % 256))\n' +
+      'end',
+      'local ' + nX + ' = table.concat(' + nT + ')'
+    );
+
+    if (o.antiTamper) {
+      body.push(
+        'if ' + nH + '(' + nP + ', 2654435761) ~= ' + nE2 + ' or ' + nH + '(' + nX + ', 5381) ~= ' + nE1 + ' then\n' +
+        nX + ' = string.rep(string.char(1), #' + nX + ')\n' +
+        'end'
+      );
+    }
+    if (o.antiDebug) {
+      body.push(
+        'if ' + nCLK + '() - ' + nT0 + ' > ' + numExpr(thr, nBX) + ' then\n' +
+        nX + ' = string.rep(string.char(1), #' + nX + ')\n' +
+        'end'
+      );
+    }
+
+    body.push(
+      'local ' + nF + ' = ' + nLD + '(' + nX + ')',
+      'if ' + nF + ' then ' + nF + '() end'
+    );
+
+    /* --- rakit semua + sisipkan junk di sela statement --- */
+    var junkPerGap = [0, 1, 2, 3][o.junk | 0] || 0;
+    var out = [];
+
+    function emitJunk() {
+      var n = randInt(0, junkPerGap);
+      for (var z = 0; z < n; z++) out.push(genJunkStmt(namer));
+    }
+
+    emitJunk();
+    for (var s0 = 0; s0 < g0.length; s0++) { out.push(g0[s0]); emitJunk(); }
+    for (var s1b = 0; s1b < g1.length; s1b++) { out.push(g1[s1b]); emitJunk(); }
+    for (var s1 = 0; s1 < g2.length; s1++) { out.push(g2[s1]); emitJunk(); }
+    for (var c0 = 0; c0 < chunkLines.length; c0++) { out.push(chunkLines[c0]); }
+    emitJunk();
+    for (var s2 = 0; s2 < g3.length; s2++) { out.push(g3[s2]); emitJunk(); }
+    for (var s3 = 0; s3 < g4.length; s3++) { out.push(g4[s3]); emitJunk(); }
+    for (var s4 = 0; s4 < body.length; s4++) { out.push(body[s4]); emitJunk(); }
+
+    return out.join('\n');
+  }
+
+  /* ---------------------------- public API ------------------------------ */
+
+  var DEFAULTS = {
+    antiTamper: true,
+    antiDecrypt: true,
+    layers: 5,
+    antiDebug: true,
+    junk: 2,
+    watermark: 'LuauObfuscaterXC'
+  };
+
+  /**
+   * obfuscate(src, opts) -> { code, layers, origSize, obfSize, tookMs }
+   */
+  function obfuscate(src, opts) {
+    var t0 = Date.now();
+    var o = {};
+    for (var k in DEFAULTS) o[k] = DEFAULTS[k];
+    if (opts) for (var k2 in opts) {
+      if (opts[k2] !== undefined && opts[k2] !== null) o[k2] = opts[k2];
+    }
+    if (typeof o.layers !== 'number' || o.layers < 1) o.layers = 1;
+    if (o.layers > 8) o.layers = 8;
+    o.layers |= 0;
+    if (!o.antiDecrypt) o.layers = 1;
+    if (typeof o.junk !== 'number') o.junk = DEFAULTS.junk;
+    if (o.junk < 0) o.junk = 0;
+    if (o.junk > 3) o.junk = 3;
+    if (typeof o.antiTamper !== 'boolean') o.antiTamper = true;
+    if (typeof o.antiDebug !== 'boolean') o.antiDebug = true;
+
+    var cur = String(src == null ? '' : src);
+    for (var li = 0; li < o.layers; li++) {
+      cur = buildLayer(cur, o);
+    }
+
+    var wm = (o.watermark || '').toString().replace(/[\r\n]+/g, ' ').trim().slice(0, 60);
+    if (wm) {
+      var d = new Date();
+      var pad = function (x) { return (x < 10 ? '0' : '') + x; };
+      var dateStr = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+      cur = '-- ' + wm + ' · L' + o.layers + ' · ' + dateStr + '\n' + cur;
+    }
+
+    var origSize = utf8Bytes(String(src == null ? '' : src)).length;
+    var obfSize = utf8Bytes(cur).length;
+    return {
+      code: cur,
+      layers: o.layers,
+      origSize: origSize,
+      obfSize: obfSize,
+      tookMs: Date.now() - t0
+    };
+  }
+
+  /* ------------------------------ key gen -------------------------------- */
+
+  var KEY_WORDS = [
+    'nebula', 'falcon', 'drake', 'onyx', 'vortex', 'raven', 'cipher', 'kilo',
+    'zenith', 'nova', 'ghost', 'pixel', 'raptor', 'sable', 'quartz', 'flare',
+    'echo', 'blitz', 'storm', 'crimson', 'phantom', 'venom', 'titan', 'apex',
+    'lunar', 'solar', 'hydro', 'cryo', 'void', 'astral', 'prism', 'cobra'
+  ];
+
+  function genKey(style, prefix) {
+    style = style || 'hex';
+    prefix = (prefix == null ? 'lshd_' : String(prefix)).replace(/[^A-Za-z0-9_-]/g, '');
+    if (style === 'kata') {
+      var w1 = pick(KEY_WORDS), w2 = pick(KEY_WORDS);
+      var AL = 'abcdefghijklmnopqrstuvwxyz0123456789';
+      var r = '';
+      for (var i = 0; i < 4; i++) r += AL[randInt(0, AL.length - 1)];
+      return w1 + '-' + w2 + '-' + r;
+    }
+    var hx = '0123456789abcdef';
+    var s = '';
+    for (var j = 0; j < 32; j++) s += hx[randInt(0, 15)];
+    return prefix + s;
+  }
+
+  /* ------------------------------ export --------------------------------- */
+
+  var RyyObf = {
+    version: VERSION,
+    obfuscate: obfuscate,
+    genKey: genKey,
+    _internal: {
+      xs32: xs32, djb2: djb2, encryptBytes: encryptBytes,
+      b64Encode: b64Encode, makeAlphabet: makeAlphabet, buildLayer: buildLayer,
+      utf8Bytes: utf8Bytes
+    }
+  };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = RyyObf;
+  global.RyyObf = RyyObf;
+
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* ============================================================
+ * LuauObfuscaterXC - UI glue
+ * ============================================================ */
+(function () {
+  'use strict';
+
+  /* ---------- data backend (di-inject build) ---------- */
+  var BACKEND_SQL = "-- ============================================================\n-- LuauObfuscaterXC · Setup Database Supabase\n-- Jalankan ini di: Supabase Dashboard > SQL Editor > Run\n-- ============================================================\n\ncreate table if not exists public.pastes (\n  id         bigint generated by default as identity primary key,\n  key        text not null unique,\n  content    text not null,\n  name       text,\n  created_at timestamptz not null default now()\n);\n\nalter table public.pastes enable row level security;\n\n-- Web (anon key) cuma boleh NULIS paste baru:\ncreate policy \"anon_insert\" on public.pastes\n  for insert to anon with check (true);\n\n-- Tidak ada policy SELECT untuk anon,\n-- jadi isi table NGGAK bisa dibaca langsung lewat REST.\n-- Script cuma disajikan lewat Edge Function (pakai service role key).\n";
+  var BACKEND_EDGE = "// ============================================================\n// LuauObfuscaterXC · Edge Function \"serve-paste\" (Deno)\n//\n// Deploy di: Supabase Dashboard > Edge Functions > New function\n// Nama function: serve-paste  (atau nama kamu sendiri, mis. RyyTst)\n//\n// Cara pakai:\n//   https://PROYEK.supabase.co/functions/v1/serve-paste?key=lshd_xxx\n//   https://PROYEK.supabase.co/functions/v1/serve-paste/lshd_xxx   (gaya path)\n// ============================================================\n\nimport { createClient } from \"https://esm.sh/@supabase/supabase-js@2\";\n\nconst CORS = {\n  \"Access-Control-Allow-Origin\": \"*\",\n  \"Access-Control-Allow-Headers\": \"authorization, x-client-info, apikey, content-type\",\n  \"Access-Control-Allow-Methods\": \"GET, POST, OPTIONS\",\n};\n\nDeno.serve(async (req) => {\n  // preflight CORS buat web RyyTst Obf\n  if (req.method === \"OPTIONS\") {\n    return new Response(\"ok\", { headers: CORS });\n  }\n\n  const url = new URL(req.url);\n\n  // ambil key: dari ?key=... atau dari akhir path (gaya /serve-paste/lshd_...)\n  let key = url.searchParams.get(\"key\");\n  if (!key) {\n    const m = url.pathname.match(/serve-paste\\/([^\\/?#]+)/);\n    if (m) key = decodeURIComponent(m[1]);\n  }\n\n  if (!key) {\n    return new Response(\"-- [LuauObfuscaterXC] key kosong. Contoh: ?key=lshd_xxxxxxxx --\", {\n      status: 400,\n      headers: { ...CORS, \"Content-Type\": \"text/plain; charset=utf-8\" },\n    });\n  }\n\n  const supabase = createClient(\n    Deno.env.get(\"SUPABASE_URL\") ?? url.origin,\n    Deno.env.get(\"SUPABASE_SERVICE_ROLE_KEY\") ?? \"\",\n  );\n\n  const { data, error } = await supabase\n    .from(\"pastes\")\n    .select(\"content\")\n    .eq(\"key\", key)\n    .maybeSingle();\n\n  if (error || !data) {\n    return new Response(\"-- [LuauObfuscaterXC] script tidak ditemukan --\", {\n      status: 404,\n      headers: { ...CORS, \"Content-Type\": \"text/plain; charset=utf-8\" },\n    });\n  }\n\n  // balas script mentah (text/plain) — siap di-HttpGet sama executor\n  return new Response(data.content, {\n    status: 200,\n    headers: { ...CORS, \"Content-Type\": \"text/plain; charset=utf-8\" },\n  });\n});\n";
+
+  var $ = function (s) { return document.querySelector(s); };
+  var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+
+  /* ---------- settings ---------- */
+  var DEFAULT_SETTINGS = {
+    provider: 'github',
+    keyStyle: 'hex', keyPrefix: 'lshd_',
+    github: { token: '', owner: '', repo: '', branch: 'main', folder: 'functions/v1', ext: '', urlMode: 'pages', customBase: '' },
+    supabase: { baseUrl: '', anonKey: '', table: 'pastes', funcName: 'serve-paste', urlStyle: 'query' }
+  };
+  var S = loadSettings();
+
+  function loadSettings() {
+    var s = Object.assign({}, DEFAULT_SETTINGS);
+    try {
+      var raw = localStorage.getItem('xcobf_settings');
+      if (raw) {
+        var p = JSON.parse(raw);
+        Object.assign(s, p);
+        s.github = Object.assign({}, DEFAULT_SETTINGS.github, p.github || {});
+        s.supabase = Object.assign({}, DEFAULT_SETTINGS.supabase, p.supabase || {});
+      } else {
+        // migrasi dari versi lama (ryytst)
+        var old = localStorage.getItem('ryytst_settings');
+        if (old) {
+          var o = JSON.parse(old);
+          if (o.baseUrl || o.anonKey) {
+            s.supabase.baseUrl = o.baseUrl || '';
+            s.supabase.anonKey = o.anonKey || '';
+            s.supabase.table = o.table || 'pastes';
+            s.supabase.funcName = o.funcName || 'serve-paste';
+            s.supabase.urlStyle = o.urlStyle || 'query';
+          }
+          if (o.keyStyle) s.keyStyle = o.keyStyle;
+          if (o.keyPrefix) s.keyPrefix = o.keyPrefix;
+        }
+      }
+    } catch (e) { /* pakai default */ }
+    return s;
+  }
+
+  function saveSettings() {
+    S.provider = $('#provGithub').classList.contains('active') ? 'github' : 'supabase';
+    S.github.token = $('#setGhToken').value.trim();
+    S.github.owner = $('#setGhOwner').value.trim();
+    S.github.repo = $('#setGhRepo').value.trim();
+    S.github.branch = $('#setGhBranch').value.trim() || 'main';
+    S.github.folder = $('#setGhFolder').value.trim().replace(/^\/+|\/+$/g, '');
+    S.github.ext = $('#setGhExt').value;
+    S.github.urlMode = $('#setGhUrlMode').value;
+    S.github.customBase = $('#setGhCustomBase').value.trim().replace(/\/+$/, '');
+    S.supabase.baseUrl = $('#setBase').value.trim().replace(/\/+$/, '');
+    S.supabase.anonKey = $('#setAnon').value.trim();
+    S.supabase.table = ($('#setTable').value.trim() || 'pastes');
+    S.supabase.funcName = ($('#setFunc').value.trim() || 'serve-paste');
+    S.supabase.urlStyle = $('#setUrlStyle').value;
+    S.keyStyle = $('#setKeyStyle').value;
+    S.keyPrefix = $('#setKeyPrefix').value;
+    localStorage.setItem('xcobf_settings', JSON.stringify(S));
+  }
+
+  function fillSettingsForm() {
+    setProviderUI(S.provider);
+    $('#setGhToken').value = S.github.token;
+    $('#setGhOwner').value = S.github.owner;
+    $('#setGhRepo').value = S.github.repo;
+    $('#setGhBranch').value = S.github.branch;
+    $('#setGhFolder').value = S.github.folder;
+    $('#setGhExt').value = S.github.ext;
+    $('#setGhUrlMode').value = S.github.urlMode;
+    $('#setGhCustomBase').value = S.github.customBase;
+    $('#setBase').value = S.supabase.baseUrl;
+    $('#setAnon').value = S.supabase.anonKey;
+    $('#setTable').value = S.supabase.table;
+    $('#setFunc').value = S.supabase.funcName;
+    $('#setUrlStyle').value = S.supabase.urlStyle;
+    $('#setKeyStyle').value = S.keyStyle;
+    $('#setKeyPrefix').value = S.keyPrefix;
+    syncGhUrlMode();
+  }
+
+  function setProviderUI(p) {
+    $('#provGithub').classList.toggle('active', p === 'github');
+    $('#provSupabase').classList.toggle('active', p === 'supabase');
+    $('#ghFields').style.display = p === 'github' ? '' : 'none';
+    $('#sbFields').style.display = p === 'supabase' ? '' : 'none';
+  }
+  $('#provGithub').addEventListener('click', function () { setProviderUI('github'); });
+  $('#provSupabase').addEventListener('click', function () { setProviderUI('supabase'); });
+
+  function syncGhUrlMode() {
+    var custom = $('#setGhUrlMode').value === 'custom';
+    $('#ghCustomBaseWrap').style.display = custom ? '' : 'none';
+  }
+  $('#setGhUrlMode').addEventListener('change', syncGhUrlMode);
+
+  function providerConfigured() {
+    if (S.provider === 'github') return !!(S.github.token && S.github.owner && S.github.repo);
+    return !!(S.supabase.baseUrl && S.supabase.anonKey);
+  }
+
+  /* ---------- toast ---------- */
+  function toast(msg, type) {
+    var el = document.createElement('div');
+    el.className = 'toast ' + (type || '');
+    el.textContent = msg;
+    $('#toasts').appendChild(el);
+    setTimeout(function () {
+      el.style.opacity = '0';
+      el.style.transition = '.3s';
+      setTimeout(function () { el.remove(); }, 350);
+    }, 3400);
+  }
+
+  /* ---------- clipboard ---------- */
+  function copyText(t) {
+    return new Promise(function (resolve) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(t).then(function () { resolve(true); }, function () {
+          resolve(legacyCopy(t));
+        });
+      } else {
+        resolve(legacyCopy(t));
+      }
+    });
+  }
+  function legacyCopy(t) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = t;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch (e) { return false; }
+  }
+
+  /* ---------- utf-8 base64 (buat GitHub Contents API) ---------- */
+  function utf8b64(str) {
+    var bytes = new TextEncoder().encode(str);
+    var bin = '';
+    var CH = 0x8000;
+    for (var i = 0; i < bytes.length; i += CH) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+    }
+    return btoa(bin);
+  }
+
+  /* ---------- state ---------- */
+  var state = { obf: null, key: '', fileName: 'script' };
+
+  /* ---------- sample ---------- */
+  var SAMPLE = '-- LuauObfuscaterXC - contoh script buat test obfuscator\n' +
+    'local CONFIG = {\n' +
+    '    Name = "XC Hub",\n' +
+    '    Prefix = ";",\n' +
+    '    Features = {"Fly", "Speed", "ESP", "Infinite Jump"},\n' +
+    '    Version = "2.4.1",\n' +
+    '}\n\n' +
+    'local function countFeatures(list)\n' +
+    '    local n = 0\n' +
+    '    for _, _f in ipairs(list) do n = n + 1 end\n' +
+    '    return n\n' +
+    'end\n\n' +
+    'local function notify(msg)\n' +
+    '    print(("[%s v%s] %s"):format(CONFIG.Name, CONFIG.Version, msg))\n' +
+    'end\n\n' +
+    'notify(("Loaded with %d features, prefix: %s"):format(\n' +
+    '    countFeatures(CONFIG.Features),\n' +
+    '    CONFIG.Prefix\n' +
+    '))\n\n' +
+    'for i, feat in ipairs(CONFIG.Features) do\n' +
+    '    notify(("Feature %d: %s"):format(i, feat))\n' +
+    'end\n\n' +
+    'local ok = pcall(function()\n' +
+    '    local secret = "rahasia-dalem-1029384756"\n' +
+    '    notify("secret length = " .. #secret)\n' +
+    'end)\n' +
+    'notify("done: " .. tostring(ok))\n';
+
+  /* ---------- input card ---------- */
+  var srcInput = $('#srcInput');
+
+  function updateCounter() {
+    var v = srcInput.value;
+    var bytes = new TextEncoder().encode(v).length;
+    var lines = v ? v.split('\n').length : 0;
+    $('#srcCounter').textContent = fmtBytes(bytes) + ' · ' + lines + ' baris';
+  }
+  function fmtBytes(n) {
+    if (n < 1024) return n + ' bytes';
+    if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+    return (n / 1048576).toFixed(2) + ' MB';
+  }
+  srcInput.addEventListener('input', updateCounter);
+
+  /* drag & drop */
+  ;['dragover', 'dragenter'].forEach(function (ev) {
+    srcInput.addEventListener(ev, function (e) { e.preventDefault(); srcInput.classList.add('dragover'); });
+  });
+  ;['dragleave', 'drop'].forEach(function (ev) {
+    srcInput.addEventListener(ev, function (e) { e.preventDefault(); srcInput.classList.remove('dragover'); });
+  });
+  srcInput.addEventListener('drop', function (e) {
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+      loadFile(e.dataTransfer.files[0]);
+    }
+  });
+
+  function loadFile(f) {
+    if (!f) return;
+    if (f.size > 4 * 1048576) { toast('File kegedean (maks 4MB)', 'warn'); return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+      srcInput.value = String(reader.result || '');
+      state.fileName = (f.name || 'script').replace(/\.(lua|luau|txt)$/i, '');
+      updateCounter();
+      toast(f.name + ' ke-load (' + fmtBytes(f.size) + ')', 'ok');
+    };
+    reader.onerror = function () { toast('Gagal baca file', 'err'); };
+    reader.readAsText(f);
+  }
+
+  $('#btnUpload').addEventListener('click', function () { $('#fileInput').click(); });
+  $('#fileInput').addEventListener('change', function (e) {
+    loadFile(e.target.files[0]);
+    e.target.value = '';
+  });
+  $('#btnSample').addEventListener('click', function () {
+    srcInput.value = SAMPLE;
+    state.fileName = 'XC-Hub';
+    updateCounter();
+    toast('Contoh script ke-load', 'ok');
+  });
+  $('#btnClear').addEventListener('click', function () {
+    srcInput.value = '';
+    updateCounter();
+    srcInput.focus();
+  });
+
+  /* ---------- options ---------- */
+  var optLayers = $('#optLayers');
+  function syncLayerLabel() {
+    var on = $('#optDecrypt').checked;
+    optLayers.disabled = !on;
+    $('#optLayersVal').textContent = on ? (optLayers.value + ' layers') : 'mati';
+  }
+  optLayers.addEventListener('input', function () {
+    $('#optLayersVal').textContent = optLayers.value + ' layers';
+  });
+  $('#optDecrypt').addEventListener('change', syncLayerLabel);
+  $('#optJunkOn').addEventListener('change', function () {
+    $('#optJunk').disabled = !$('#optJunkOn').checked;
+  });
+
+  function applyPreset(p) {
+    var conf = {
+      max:      { tamper: true, decrypt: true,  debug: true,  layers: 8, junk: 3 },
+      balanced: { tamper: true, decrypt: true,  debug: true,  layers: 5, junk: 2 },
+      light:    { tamper: true, decrypt: true,  debug: false, layers: 2, junk: 0 }
+    }[p];
+    if (!conf) return;
+    $('#optTamper').checked = conf.tamper;
+    $('#optDecrypt').checked = conf.decrypt;
+    $('#optDebug').checked = conf.debug;
+    optLayers.value = conf.layers;
+    $('#optJunkOn').checked = conf.junk > 0;
+    $('#optJunk').value = String(conf.junk);
+    $('#optJunk').disabled = !$('#optJunkOn').checked;
+    syncLayerLabel();
+    $$('.presets .btn').forEach(function (b) { b.classList.toggle('active', b.dataset.preset === p); });
+  }
+  $$('.presets .btn').forEach(function (b) {
+    b.addEventListener('click', function () { applyPreset(b.dataset.preset); });
+  });
+
+  function readOpts() {
+    return {
+      antiTamper: $('#optTamper').checked,
+      antiDecrypt: $('#optDecrypt').checked,
+      layers: parseInt(optLayers.value, 10) || 5,
+      antiDebug: $('#optDebug').checked,
+      junk: $('#optJunkOn').checked ? (parseInt($('#optJunk').value, 10) || 0) : 0,
+      watermark: $('#optWmOn').checked ? ($('#optWatermark').value || 'LuauObfuscaterXC') : ''
+    };
+  }
+
+  /* ---------- obfuscate ---------- */
+  $('#btnObf').addEventListener('click', doObfuscate);
+  document.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); doObfuscate(); }
+  });
+
+  function doObfuscate() {
+    var src = srcInput.value;
+    if (!src.trim()) {
+      toast('Masukkan script dulu (paste / upload / contoh)', 'warn');
+      srcInput.focus();
+      return;
+    }
+    var opts = readOpts();
+    var btn = $('#btnObf');
+    btn.disabled = true;
+    btn.textContent = 'MENGOBFUSCATI...';
+    $('#obfStatus').textContent = '';
+
+    setTimeout(function () {
+      try {
+        var t0 = performance.now();
+        var res = RyyObf.obfuscate(src, opts);
+        var ms = (performance.now() - t0) | 0;
+        state.obf = res;
+        state.key = RyyObf.genKey(S.keyStyle, S.keyPrefix);
+
+        $('#resCode').textContent = res.code;
+        $('#resKey').value = state.key;
+        $('#providerChip').textContent = S.provider === 'github' ? 'github pages' : 'supabase';
+        refreshUrlUi();
+        renderStats(res, ms);
+        renderHistory();
+
+        $('#cardResult').classList.remove('hidden');
+        $('#cardResult').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        toast('Obfuscate sukses - ' + res.layers + ' layer - ' + fmtBytes(res.obfSize), 'ok');
+      } catch (err) {
+        console.error(err);
+        toast('Gagal obfuscate: ' + err.message, 'err');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'OBFUSCATE';
+      }
+    }, 30);
+  }
+
+  function renderStats(res, ms) {
+    var chips = [
+      'asli <b>' + fmtBytes(res.origSize) + '</b>',
+      'obf <b>' + fmtBytes(res.obfSize) + '</b>',
+      'x' + (res.obfSize / Math.max(1, res.origSize)).toFixed(1),
+      '<b>' + res.layers + '</b> layer',
+      ms + 'ms'
+    ];
+    $('#stats').innerHTML = '';
+    chips.forEach(function (c) {
+      var el = document.createElement('span');
+      el.className = 'chip';
+      el.innerHTML = c;
+      $('#stats').appendChild(el);
+    });
+  }
+
+  /* ---------- url / loadstring ---------- */
+  function ghHeaders() {
+    return {
+      'Authorization': 'Bearer ' + S.github.token,
+      'Accept': 'application/vnd.github+json',
+      'Content-Type': 'application/json',
+      'X-GitHub-Api-Version': '2022-11-28'
+    };
+  }
+  function ghPath(key) {
+    var folder = (S.github.folder || '').replace(/^\/+|\/+$/g, '');
+    return (folder ? folder + '/' : '') + key + (S.github.ext === 'lua' ? '.lua' : '');
+  }
+  function ghSiteBase() {
+    var owner = S.github.owner || 'USERNAME';
+    var repo = S.github.repo || 'REPO';
+    if (repo === owner + '.github.io') return 'https://' + repo;
+    return 'https://' + owner + '.github.io/' + repo;
+  }
+  function buildUrl(key) {
+    if (S.provider === 'supabase') {
+      var base = (S.supabase.baseUrl || 'https://PROYEK-KAMU.supabase.co').replace(/\/+$/, '');
+      return S.supabase.urlStyle === 'path'
+        ? base + '/functions/v1/' + S.supabase.funcName + '/' + key
+        : base + '/functions/v1/' + S.supabase.funcName + '?key=' + key;
+    }
+    var g = S.github;
+    if (g.urlMode === 'custom' && g.customBase) return g.customBase + '/' + ghPath(key);
+    if (g.urlMode === 'raw') {
+      return 'https://raw.githubusercontent.com/' + (g.owner || 'USERNAME') + '/' + (g.repo || 'REPO') + '/' + (g.branch || 'main') + '/' + ghPath(key);
+    }
+    return ghSiteBase() + '/' + ghPath(key);
+  }
+  function buildLoadstring(url) {
+    return 'loadstring(game:HttpGet("' + url + '"))()';
+  }
+  function refreshUrlUi() {
+    if (!state.key) return;
+    var url = buildUrl(state.key);
+    $('#resUrl').textContent = url;
+    $('#resLoadstring').textContent = buildLoadstring(url);
+    $('#providerChip').textContent = S.provider === 'github' ? 'github pages' : 'supabase';
+    var st = $('#urlStatus');
+    if (providerConfigured()) {
+      st.innerHTML = '<span class="warn">URL belum aktif - klik <b>Upload &amp; Aktifkan URL</b></span>';
+    } else {
+      st.innerHTML = '<span class="warn">Hosting belum di-setting - buka <b>Settings Hosting</b> atau tab <b>Hosting</b> (URL di atas baru contoh).</span>';
+    }
+  }
+
+  $('#btnRegenKey').addEventListener('click', function () {
+    if (!state.obf) { toast('Obfuscate dulu', 'warn'); return; }
+    state.key = RyyObf.genKey(S.keyStyle, S.keyPrefix);
+    $('#resKey').value = state.key;
+    refreshUrlUi();
+  });
+
+  /* ---------- upload ---------- */
+  $('#btnUploadPaste').addEventListener('click', async function () {
+    if (!state.obf) { toast('Obfuscate dulu', 'warn'); return; }
+    if (!providerConfigured()) {
+      toast('Isi Settings Hosting dulu (lihat tab Hosting)', 'warn');
+      openSettings();
+      return;
+    }
+    var btn = this;
+    btn.disabled = true;
+    btn.textContent = 'UPLOADING...';
+    try {
+      var url;
+      if (S.provider === 'github') {
+        url = await uploadGithub(state.key, state.obf.code, state.fileName);
+      } else {
+        url = await uploadSupabase(state.key, state.obf.code, state.fileName);
+      }
+      var pagesNote = (S.provider === 'github' && S.github.urlMode === 'pages')
+        ? ' (kalau file baru belum kebaca, tunggu ±1 menit - GitHub Pages lagi rebuild)'
+        : '';
+      $('#urlStatus').innerHTML = '<span class="ok">URL AKTIF - script lu udah online!' + pagesNote + ' Loadstring di atas siap dipakai.</span>';
+      pushHistory({ key: state.key, url: url, name: state.fileName, size: state.obf.obfSize, provider: S.provider });
+      renderHistory();
+      toast('Upload sukses - URL aktif!', 'ok');
+    } catch (e) {
+      toast(e && e.message ? e.message : 'Upload gagal', 'err');
+      console.error(e);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Upload & Aktifkan URL';
+    }
+  });
+
+  async function ghPut(path, message, contentB64) {
+    return fetch('https://api.github.com/repos/' + S.github.owner + '/' + S.github.repo + '/contents/' + encodeURI(path), {
+      method: 'PUT',
+      headers: ghHeaders(),
+      body: JSON.stringify({
+        message: message,
+        content: contentB64,
+        branch: S.github.branch || 'main'
+      })
+    });
+  }
+
+  async function uploadGithub(key, code, name) {
+    var g = S.github;
+    var p = ghPath(key);
+    var res = await ghPut(p, 'LuauObfuscaterXC: ' + (name || key), utf8b64(code));
+    if (!res.ok) {
+      if (res.status === 401 || res.status === 403) throw new Error('Token salah / nggak punya izin tulis ke repo (kode ' + res.status + ')');
+      if (res.status === 404) throw new Error('Repo/branch nggak ketemu - cek username, repo, branch');
+      if (res.status === 409 || res.status === 422) throw new Error('File udah ada - klik Regenerate buat random string baru');
+      throw new Error('Upload GitHub gagal (kode ' + res.status + ')');
+    }
+    var j = await res.json();
+    if (g.urlMode === 'custom' && g.customBase) return g.customBase + '/' + p;
+    if (g.urlMode === 'raw') return (j && j.content && j.content.download_url) || buildUrl(key);
+    return buildUrl(key);
+  }
+
+  async function uploadSupabase(key, code, name) {
+    var res = await fetch(S.supabase.baseUrl + '/rest/v1/' + encodeURIComponent(S.supabase.table), {
+      method: 'POST',
+      headers: {
+        'apikey': S.supabase.anonKey,
+        'Authorization': 'Bearer ' + S.supabase.anonKey,
+        'Content-Type': 'application/json',
+        'Prefer': 'return=minimal'
+      },
+      body: JSON.stringify({ key: key, content: code, name: name || 'script' })
+    });
+    if (res.ok) return buildUrl(key);
+    if (res.status === 401) throw new Error('Anon key salah (401)');
+    if (res.status === 404) throw new Error('Table/URL salah (404) - SQL udah dijalankan?');
+    if (res.status === 409) throw new Error('Random string kembar - klik Regenerate');
+    throw new Error('Upload Supabase gagal (kode ' + res.status + ')');
+  }
+
+  /* ---------- github pages setup ---------- */
+  $('#btnSetupPages').addEventListener('click', async function () {
+    saveSettings();
+    var st = $('#connStatus');
+    if (!(S.github.token && S.github.owner && S.github.repo)) {
+      st.innerHTML = '<span style="color:var(--warn)">Isi token, username &amp; repo dulu.</span>';
+      return;
+    }
+    var btn = this;
+    btn.disabled = true;
+    st.textContent = 'Nyeting GitHub Pages...';
+    try {
+      // 1. upload .nojekyll biar build statis murni (tanpa Jekyll)
+      try {
+        await ghPut('.nojekyll', 'LuauObfuscaterXC: .nojekyll', 'Cg==');
+      } catch (e) { /* nggak fatal */ }
+      // 2. aktifkan Pages (source: branch)
+      var res = await fetch('https://api.github.com/repos/' + S.github.owner + '/' + S.github.repo + '/pages', {
+        method: 'POST',
+        headers: ghHeaders(),
+        body: JSON.stringify({ source: { branch: S.github.branch || 'main', path: '/' } })
+      });
+      if (res.status === 201 || res.status === 202) {
+        st.innerHTML = '<span style="color:var(--ok)">GitHub Pages AKTIF di ' + ghSiteBase() + ' - tunggu ±1-2 menit build pertama, terus langsung bisa Upload.</span>';
+        toast('GitHub Pages aktif', 'ok');
+      } else if (res.status === 409) {
+        st.innerHTML = '<span style="color:var(--ok)">GitHub Pages udah aktif di ' + ghSiteBase() + '.</span>';
+      } else if (res.status === 403 || res.status === 404) {
+        st.innerHTML = '<span style="color:var(--err)">Token nggak punya izin Pages / repo nggak ketemu (' + res.status + '). Aktifin manual: repo &gt; Settings &gt; Pages &gt; Deploy from a branch &gt; <code>main</code>.</span>';
+      } else {
+        st.innerHTML = '<span style="color:var(--err)">Error ' + res.status + ' - coba aktifin manual: repo &gt; Settings &gt; Pages &gt; Deploy from a branch &gt; main.</span>';
+      }
+    } catch (e) {
+      st.innerHTML = '<span style="color:var(--err)">Gagal: ' + (e.message || e) + '</span>';
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  /* ---------- history ---------- */
+  function getHistory() {
+    try { return JSON.parse(localStorage.getItem('xcobf_history') || '[]'); }
+    catch (e) { return []; }
+  }
+  function pushHistory(item) {
+    item.date = new Date().toISOString();
+    var h = getHistory().filter(function (x) { return x.key !== item.key; });
+    h.unshift(item);
+    localStorage.setItem('xcobf_history', JSON.stringify(h.slice(0, 30)));
+  }
+  function renderHistory() {
+    var list = $('#historyList');
+    var h = getHistory();
+    list.innerHTML = '';
+    if (!h.length) {
+      var d = document.createElement('div');
+      d.className = 'hist-item';
+      d.style.color = 'var(--mut)';
+      d.textContent = 'Belum ada.';
+      list.appendChild(d);
+      return;
+    }
+    h.forEach(function (item) {
+      var row = document.createElement('div');
+      row.className = 'hist-item';
+
+      var k = document.createElement('span');
+      k.className = 'hk';
+      k.textContent = item.key;
+      var prov = document.createElement('span');
+      prov.className = 'hprov';
+      prov.textContent = item.provider || 'github';
+      var nm = document.createElement('span');
+      nm.textContent = item.name || 'script';
+      var dt = document.createElement('span');
+      dt.className = 'hd';
+      dt.textContent = new Date(item.date).toLocaleString('id-ID') + (item.size ? ' · ' + fmtBytes(item.size) : '');
+
+      var cp = document.createElement('button');
+      cp.className = 'btn small';
+      cp.textContent = 'copy loadstring';
+      cp.addEventListener('click', function () {
+        copyText(buildLoadstring(item.url)).then(function (ok) {
+          toast(ok ? 'Loadstring tersalin' : 'Gagal copy', ok ? 'ok' : 'err');
+        });
+      });
+
+      row.appendChild(k); row.appendChild(prov); row.appendChild(nm); row.appendChild(dt); row.appendChild(cp);
+      list.appendChild(row);
+    });
+  }
+
+  /* ---------- copy buttons ---------- */
+  function bindCopy(sel, getText, label) {
+    $(sel).addEventListener('click', function () {
+      copyText(getText()).then(function (ok) {
+        toast(ok ? (label || 'Tersalin') : 'Gagal copy', ok ? 'ok' : 'err');
+      });
+    });
+  }
+  bindCopy('#btnCopyCode', function () { return state.obf ? state.obf.code : ''; }, 'Script obf tersalin');
+  bindCopy('#btnCopyLs', function () { return $('#resLoadstring').textContent; }, 'Loadstring tersalin');
+  bindCopy('#btnCopyUrl', function () { return $('#resUrl').textContent; }, 'URL tersalin');
+  bindCopy('#btnCopySql', function () { return BACKEND_SQL; }, 'SQL tersalin');
+  bindCopy('#btnCopyEdge', function () { return BACKEND_EDGE; }, 'Kode function tersalin');
+
+  $('#btnDownload').addEventListener('click', function () {
+    if (!state.obf) return;
+    var blob = new Blob([state.obf.code], { type: 'text/plain;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'LuauObfuscaterXC-' + (state.key || Date.now()) + '.lua';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+    toast('Script obf di-download', 'ok');
+  });
+
+  /* ---------- tabs ---------- */
+  $$('.tab').forEach(function (t) {
+    t.addEventListener('click', function () {
+      $$('.tab').forEach(function (x) { x.classList.toggle('active', x === t); });
+      $$('.tab-body').forEach(function (b) { b.classList.add('hidden'); });
+      $('#' + t.dataset.tab).classList.remove('hidden');
+    });
+  });
+
+  /* ---------- settings modal ---------- */
+  function openSettings() {
+    fillSettingsForm();
+    $('#settingsModal').classList.remove('hidden');
+    $('#connStatus').textContent = '';
+  }
+  $('#btnSettings').addEventListener('click', openSettings);
+  $('#btnCloseSettings').addEventListener('click', function () {
+    $('#settingsModal').classList.add('hidden');
+  });
+  $('#settingsModal').addEventListener('click', function (e) {
+    if (e.target === this) $('#settingsModal').classList.add('hidden');
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') $('#settingsModal').classList.add('hidden');
+  });
+  $('#btnSaveSettings').addEventListener('click', function () {
+    saveSettings();
+    $('#settingsModal').classList.add('hidden');
+    if (state.obf) {
+      state.key = RyyObf.genKey(S.keyStyle, S.keyPrefix);
+      $('#resKey').value = state.key;
+    }
+    refreshUrlUi();
+    toast('Settings tersimpan', 'ok');
+  });
+  $('#btnTestConn').addEventListener('click', async function () {
+    saveSettings();
+    var st = $('#connStatus');
+    if (!providerConfigured()) {
+      var what = S.provider === 'github' ? 'token, username & repo' : 'Project URL & anon key';
+      st.innerHTML = '<span style="color:var(--warn)">Isi ' + what + ' dulu.</span>';
+      return;
+    }
+    st.textContent = 'Nyambungin...';
+    try {
+      if (S.provider === 'github') {
+        var res = await fetch('https://api.github.com/repos/' + S.github.owner + '/' + S.github.repo, {
+          headers: ghHeaders()
+        });
+        if (res.status === 401 || res.status === 403) {
+          st.innerHTML = '<span style="color:var(--err)">Token salah / nggak valid (' + res.status + ')</span>';
+          return;
+        }
+        if (res.status === 404) {
+          st.innerHTML = '<span style="color:var(--err)">Repo nggak ketemu - cek username &amp; nama repo (404)</span>';
+          return;
+        }
+        if (!res.ok) {
+          st.innerHTML = '<span style="color:var(--err)">Error ' + res.status + '</span>';
+          return;
+        }
+        var j = await res.json();
+        // cek status GitHub Pages juga
+        var pagesRes = await fetch('https://api.github.com/repos/' + S.github.owner + '/' + S.github.repo + '/pages', {
+          headers: ghHeaders()
+        });
+        var pagesInfo = '';
+        if (pagesRes.ok) {
+          var pj = await pagesRes.json();
+          pagesInfo = ' <span style="color:var(--ok)">Pages AKTIF di ' + (pj.html_url || ghSiteBase()) + ' (status: ' + (pj.status || 'built') + ')</span>';
+        } else {
+          pagesInfo = ' <span style="color:var(--warn)">Pages belum aktif - klik "Aktifkan GitHub Pages" di atas.</span>';
+        }
+        st.innerHTML = 'Repo ' + (j.full_name || '') + ' (' + (j.private ? 'private' : 'public') + ') kebaca.' + pagesInfo;
+        toast('Koneksi GitHub OK', 'ok');
+      } else {
+        var res2 = await fetch(S.supabase.baseUrl + '/rest/v1/' + encodeURIComponent(S.supabase.table) + '?select=key&limit=1', {
+          headers: { 'apikey': S.supabase.anonKey, 'Authorization': 'Bearer ' + S.supabase.anonKey }
+        });
+        if (res2.ok) {
+          st.innerHTML = '<span style="color:var(--ok)">Koneksi OK - table kebaca (RLS bikin isinya privat, itu normal).</span>';
+          toast('Koneksi Supabase OK', 'ok');
+        } else if (res2.status === 401 || res2.status === 403) {
+          st.innerHTML = '<span style="color:var(--err)">Anon key salah / nggak valid (' + res2.status + ')</span>';
+        } else if (res2.status === 404) {
+          st.innerHTML = '<span style="color:var(--err)">Table nggak ketemu - udah Run SQL-nya? (404)</span>';
+        } else {
+          st.innerHTML = '<span style="color:var(--err)">Error ' + res2.status + ' - cek Project URL</span>';
+        }
+      }
+    } catch (e) {
+      st.innerHTML = '<span style="color:var(--err)">Nggak bisa nyambung - cek koneksi / URL</span>';
+    }
+  });
+
+  /* ---------- init ---------- */
+  function init() {
+    $('#sqlCode').textContent = BACKEND_SQL;
+    $('#edgeCode').textContent = BACKEND_EDGE;
+    fillSettingsForm();
+    syncLayerLabel();
+    $('#optJunk').disabled = !$('#optJunkOn').checked;
+    updateCounter();
+    renderHistory();
+  }
+  init();
+})();
+</script>
+</body>
+</html>
